@@ -3,6 +3,14 @@
     "env": {
       "PYTHONUNBUFFERED": "1"
     },
-    "start": "python main.py"
+    "cmd": [
+      "apt update",
+      "apt install -y ffmpeg",
+      "pip install -r requirements.txt"
+    ]
+  },
+  "start": {
+    "cmd": "python main.py"
   }
 }
+
