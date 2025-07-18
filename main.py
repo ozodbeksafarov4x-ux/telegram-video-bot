@@ -192,6 +192,8 @@ SAFE_OPTS = {
     'quiet': True
 }
 
+COOKIE_PATH = os.path.join(os.getcwd(), 'ig_cookies.txt')
+
 def is_supported_url(url: str) -> bool:
     return any(domain in url for domain in SUPPORTED_DOMAINS)
 
@@ -201,8 +203,11 @@ def get_temp_dir():
 def cleanup_temp_dir(path):
     shutil.rmtree(path, ignore_errors=True)
 
-def download_video(url: str, download_path: str, ydl_opts: dict, size_limit: int = 2 * 1024 * 1024 * 1024):
+def download_video(url: str, download_path: str, ydl_opts: dict, size_limit: int = 49 * 1024 * 1024):
     ydl_opts['outtmpl'] = os.path.join(download_path, '%(title)s.%(ext)s')
+
+    if "instagram.com" in url:
+        ydl_opts['cookiefile'] = COOKIE_PATH
 
     with YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
@@ -260,11 +265,14 @@ async def handle_link(message: types.Message):
 
         file_size = os.path.getsize(video_path)
 
-        if file_size <= 2 * 1024 * 1024 * 1024:
+        if file_size <= 49 * 1024 * 1024:
             await message.reply("📤 Sending video...")
             await bot.send_video(message.chat.id, types.FSInputFile(video_path))
+        elif file_size <= 2 * 1024 * 1024 * 1024:
+            await message.reply("📦 Video too big for preview, sending as file...")
+            await bot.send_document(message.chat.id, types.FSInputFile(video_path))
         else:
-            raise ValueError("Video exceeds 2GB and cannot be uploaded.")
+            raise ValueError("Even optimized video exceeds 2GB Telegram limit.")
 
         callback_id = str(uuid.uuid4())
         bot.temp_paths[callback_id] = video_path
@@ -311,4 +319,3 @@ if __name__ == "__main__":
         await dp.start_polling(bot)
 
     asyncio.run(main())
-
